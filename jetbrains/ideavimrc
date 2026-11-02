@@ -73,6 +73,7 @@ nmap <leader>nf <Action>(SelectInProjectView)
 vmap <leader>F <Action>(ReformatCode)
 nmap <leader>sd <Action>(SafeDelete)
 nmap <leader>rn <Action>(RenameElement)
+nmap grn <Action>(RenameElement)
 nmap <leader>oi <Action>(OptimizeImports)
 
 nmap <leader>e <Action>(GotoNextError)
