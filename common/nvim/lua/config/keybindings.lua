@@ -16,6 +16,8 @@ vim.api.nvim_set_keymap("n", "<leader>sB", "<C-w>=", { desc = "Balance split win
 vim.keymap.set("n", "<C-s>", ":w<CR>")
 vim.keymap.set("v", "<C-s>", "<Cmd>w<CR>")
 
+vim.keymap.set({ "i", "n" }, "<C-p>", vim.lsp.buf.signature_help, { desc = "Show signature help" })
+
 vim.keymap.set("n", "<leader>y", '"*yy', { noremap = true, silent = true })
 vim.keymap.set("v", "<leader>y", '"*y', { noremap = true, silent = true })
 vim.keymap.set("n", "<leader>p", ':set paste<CR>"*p:set nopaste<CR>') -- Paste from clipboard

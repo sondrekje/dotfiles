@@ -95,6 +95,8 @@ fi
 
 alias zsh_profile_startup="time ZSH_DEBUGRC=1 zsh -i -c exit"
 
+export RIPGREP_CONFIG_PATH="$HOME/.ripgreprc"
+
 # rootless podman
 export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 export TESTCONTAINERS_RYUK_DISABLED=true

@@ -129,9 +129,11 @@ nmap <leader>xp <Action>(CloseAllUnpinnedEditors)
 map <leader>sH <Action>(SplitHorizontally)
 map <leader>sV <Action>(SplitVertically)
 
-" === Easymotion keybindings
-nmap <leader>ss <Plug>(easymotion-s2)
-nmap <leader>sf <Plug>(easymotion-f2)
+nnoremap <C-p> :action ParameterInfo<CR>
+inoremap <C-p> <C-o>:action ParameterInfo<CR>
+
+nmap grr <Action>(FindUsages)
+
 
 " continuous shift
 xnoremap < <gv

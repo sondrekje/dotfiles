@@ -163,6 +163,7 @@ symlink_standalone_components() {
         ["$COMMON_SYMLINK_DIR/tmux/tmux.config"]="$HOME/.tmux.conf"
         ["$COMMON_SYMLINK_DIR/bat/config"]="$HOME/.config/bat/config"
         ["$COMMON_SYMLINK_DIR/vim/vimrc"]="$HOME/.vimrc"
+        ["$COMMON_SYMLINK_DIR/ripgrep/.ripgreprc"]="$HOME/.ripgreprc"
         ["$JETBRAINS_SYMLINK_DIR/ideavimrc"]="$HOME/.ideavimrc"
     )
 
