@@ -140,7 +140,7 @@ xnoremap < <gv
 xnoremap > >gv
 
 " alias
-nmap <C-a> ggVG
+"nmap <C-a> ggVG
 " easy copy to system clipboard
 noremap <leader>y "*y
 

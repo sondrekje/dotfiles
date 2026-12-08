@@ -106,7 +106,7 @@ nnoremap <leader>ggl :Git log<CR>
 nnoremap <leader>ggd :Gdiffsplit<CR>
 nnoremap <leader>ggc :Gcommit<CR>
 
-nmap <C-a> ggVG
+"nmap <C-a> ggVG
 
 " navigate trailing whitespaces
 nnoremap ]w :NextTrailingWhitespace<CR>
@@ -132,7 +132,7 @@ noremap <leader>y "*y
 " easy paste from system clipboard
 nnoremap <leader>p :set paste<CR>"+p:set nopaste<CR>
 vnoremap <leader>p <Esc>:set paste<CR>gv"+p:set nopaste<CR>
-nmap <C-a> ggVG
+"nmap <C-a> ggVG
 
 " repeat last command for each line of a visual selection
 vnoremap . :normal .<CR>
