@@ -1,10 +1,19 @@
 [[ -n "${ZSH_DEBUGRC+1}" ]] && zmodload zsh/zprof
 
+typeset -U path
+[[ $OSTYPE == linux* ]] && path=("$HOME/.local/bin" $path)
+path=("$HOME/bin" $path)
+
 # Ensure zinit installed and source
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
-[ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
-[ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
-source "${ZINIT_HOME}/zinit.zsh"
+if [[ ! -f $ZINIT_HOME/zinit.zsh ]]; then
+    git clone --depth 1 https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME" || return
+    for zinit_file in "$ZINIT_HOME"/zinit*.zsh; do
+        zcompile -U "$zinit_file"
+    done
+    unset zinit_file
+fi
+source "$ZINIT_HOME/zinit.zsh"
 
 setopt promptsubst # required for theme
 setopt inc_append_history # save every cmd before it is executed
@@ -37,13 +46,17 @@ if (( $+commands[fnm] )); then
 fi
 
 zinit wait lucid light-mode for \
-    atinit"zicompinit; zicdreplay"  \
+    atload'zicompinit; zicdreplay' \
+    zsh-users/zsh-completions \
     atload'opt_init_sdkman' \
     zdharma-continuum/fast-syntax-highlighting \
-    zsh-users/zsh-completions \
     MichaelAquilina/zsh-you-should-use
 
-export EDITOR=nvim
+if (( $+commands[nvim] )); then
+    export EDITOR=nvim
+else
+    export EDITOR=vim
+fi
 export HISTFILE=~/.zsh_history
 export HISTSIZE=10000
 export SAVEHIST=$HISTSIZE
@@ -53,17 +66,19 @@ export INC_APPEND_HISTORY_TIME=true
 export FZF_DEFAULT_OPTS="--color=bg+:236,bg:234,spinner:139,hl:243,fg:250,header:243,info:137,pointer:139,marker:139,fg+:250,prompt:139,hl+:139"
 export FZF_DEFAULT_COMMAND='fd --type f --strip-cwd-prefix --hidden --follow --exclude .git'
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-export FZF_CTRL_R_OPTS="
+if [[ $OSTYPE == darwin* ]]; then
+    export FZF_CTRL_R_OPTS="
   --bind 'ctrl-y:execute-silent(echo -n {2..} | pbcopy)+abort'
   --color header:italic
   --header 'CTRL-Y to copy command into clipboard'"
+fi
 
 # https://github.com/MichaelAquilina/zsh-you-should-use?tab=readme-ov-file#hardcore-mode
 export YSU_HARDCORE=1
 # TODO: Optimize aliases - ``check_alias_usage``
 # https://github.com/MichaelAquilina/zsh-you-should-use?tab=readme-ov-file#check-your-alias-usage
 
-if command -v bat &> /dev/null; then
+if (( $+commands[bat] )); then
     # preview files using bat
     export FZF_CTRL_T_OPTS="
   --walker-skip .git,node_modules,target
@@ -94,11 +109,11 @@ alias zsh_profile_startup="time ZSH_DEBUGRC=1 zsh -i -c exit"
 
 export RIPGREP_CONFIG_PATH="$HOME/.ripgreprc"
 
-# rootless podman
-export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
-export TESTCONTAINERS_RYUK_DISABLED=true
-
-export PATH="$HOME/bin:$PATH"
+if [[ $OSTYPE == darwin* ]]; then
+    # rootless podman
+    export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
+    export TESTCONTAINERS_RYUK_DISABLED=true
+fi
 
 [[ -e ~/bin/source_env ]] && source ~/bin/source_env
 [[ -e ~/.env ]] && source ~/.env
@@ -114,18 +129,24 @@ zinit wait lucid light-mode for \
     junegunn/fzf-git.sh \
     Aloxaf/fzf-tab
 
-zinit ice wait'!' lucid nocd \
-    atload='_omp_precmd'
-zinit snippet "${XDG_CONFIG_HOME:-${HOME}/.config}/zsh/ohmyposh.zsh"
+if (( $+commands[oh-my-posh] )) && [[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/zsh/ohmyposh.zsh ]]; then
+    zinit ice wait'!' lucid nocd \
+        atload='_omp_precmd'
+    zinit snippet "${XDG_CONFIG_HOME:-${HOME}/.config}/zsh/ohmyposh.zsh"
+else
+    PS1='%~ %# '
+fi
 
 zinit ice wait'1' lucid has"rbenv"
 zinit light _local/rbenv
 
-[[ -d "$HOMEBREW_PREFIX/opt/libpq/bin" ]] &&
-    export PATH="$HOMEBREW_PREFIX/opt/libpq/bin:$PATH"
+if [[ $OSTYPE == darwin* && -n $HOMEBREW_PREFIX ]]; then
+    [[ -d "$HOMEBREW_PREFIX/opt/libpq/bin" ]] &&
+        export PATH="$HOMEBREW_PREFIX/opt/libpq/bin:$PATH"
 
-[[ -d "$HOMEBREW_PREFIX/opt/rustup/bin" ]] &&
-    export PATH="$HOMEBREW_PREFIX/opt/rustup/bin:$PATH"
+    [[ -d "$HOMEBREW_PREFIX/opt/rustup/bin" ]] &&
+        export PATH="$HOMEBREW_PREFIX/opt/rustup/bin:$PATH"
+fi
 
 [[ -n "${ZSH_DEBUGRC+1}" ]] && zprof
 

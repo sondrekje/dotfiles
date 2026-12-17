@@ -1,29 +1,5 @@
-[core]
-    pager = delta
-
-[interactive]
-    diffFilter = delta --color-only --features=interactive
-
-[delta]
-    navigate = true
-    light = false
-    features = decorations
-    hyperlinks = true
-    # side-by-side = true
-    line-numbers = true
-
-[delta "interactive"]
-    keep-plus-minus-markers = false
-
-[delta "decorations"]
-    commit-decoration-style = blue ol
-    commit-style = raw
-    file-style = omit
-    hunk-header-decoration-style = blue box
-    hunk-header-file-style = red
-    hunk-header-line-number-style = "#067a00"
-    hunk-header-style = file line-number syntax
-    syntax-theme = TwoDark
+[include]
+    path = ~/.dotfiles/common/git/delta.gitconfig
 
 [merge]
     conflictstyle = diff3

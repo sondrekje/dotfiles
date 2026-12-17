@@ -1,254 +1,109 @@
 #!/usr/bin/env bash
+set -e
 
-DOTFILES_REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
+repo=$(cd "$(dirname "$0")" && pwd -P)
+dotfiles="$HOME/.dotfiles"
+common="$dotfiles/common"
+os=$(uname -s)
+if (($#)); then
+    echo "Usage: $0" >&2
+    exit 2
+fi
 
-# Symlink repository itself to ~/.dotfiles
-DOTFILES_SYMLINK="$HOME/.dotfiles"
-COMMON_SYMLINK_DIR="$DOTFILES_SYMLINK/common"
-MACOS_SYMLINK_DIR="$DOTFILES_SYMLINK/macos"
-JETBRAINS_SYMLINK_DIR="$DOTFILES_SYMLINK/jetbrains"
-
-OS_TYPE="$(uname -s)"
-
-# sanity check: ensure in root of of repo
-[[ -e "./common" ]] && [[ -e ".git" ]] || {
-    echo >&2 "Error: Could not find $COMMON_SYMLINK_DIR, or not inside a git repository"
-    echo >&2 "Expected to be in the root of dotfiles git repository."
-    exit 255
+confirm() {
+    local answer
+    read -rp "$1 (y/N) " answer && [[ $answer == y ]]
 }
 
-symlink_repository_to_dotfiles() {
-    if [[ -e "$DOTFILES_SYMLINK" ]]; then
-        if [[ ! -L "$DOTFILES_SYMLINK" ]]; then
-            echo "$DOTFILES_SYMLINK exists and is not a symlink. Please manually resolve"
-            exit 1
-        fi
-        real_path=$(readlink -f "$DOTFILES_SYMLINK")
-
-        if [[ "$DOTFILES_REPO_DIR" != "$real_path" ]]; then
-            echo >&2 "Error: $DOTFILES_SYMLINK symlink already exists, but resolves to different directory $real_path"
-            exit 1
-        fi
-
-        echo "OK: Symlinks already exists $DOTFILES_REPO_DIR > $DOTFILES_SYMLINK"
-    else
-        echo "$DOTFILES_SYMLINK does not exist already, creating..."
-        ln -s "$DOTFILES_REPO_DIR" "$DOTFILES_SYMLINK"
-
-        [[ -L "$DOTFILES_SYMLINK" ]] && echo "OK: Symlink created" || {
-            echo >&2 "Error: Could not create symlink"
-            exit 1
-        }
-    fi
-}
-
-prompt_for_existing_file() {
-    local target="$1"
-    local directory
-    local filename
-    local backup_filename
-
-    echo
+resolve_conflict() {
+    local target=$1 backup
     echo "$target already exists. What would you like to do?"
-    select choice in "Back up (rename) and overwrite" "Overwrite without backup (only if symlink)" "Skip" "Abort"; do
-        case $choice in
-        "Back up (rename) and overwrite")
-            directory=$(dirname "$target")
-            filename=$(basename "$target")
-            filename_without_leading_dot_if_present=${filename#.}
-
-            backup_filename="${directory}/.predotfiles_symlink.${filename_without_leading_dot_if_present}"
-
-            mv "$target" "$backup_filename"
-            echo "Backed up $target to $BACKUP_DIR/"
+    select _ in "Back up (rename) and overwrite" "Overwrite without backup (only if symlink)" "Skip" "Abort"; do
+        case $REPLY in
+        1)
+            backup="${target##*/}"
+            backup="${target%/*}/.predotfiles_symlink.${backup#.}"
+            if [[ -e $backup || -L $backup ]]; then
+                echo "Refusing to overwrite $backup" >&2
+                exit 1
+            fi
+            mv "$target" "$backup" || exit 1
+            echo "Backed up $target to $backup"
             return 0
             ;;
-        "Overwrite without backup (only if symlink)")
-            if [[ -L "$target" ]]; then
-                echo "Overwriting existing symlink: $target"
-                rm "$target"
+        2)
+            if [[ -L $target ]]; then
+                rm "$target" || exit 1
                 return 0
-            else
-                echo >&2 "Error: $target is not a symlink. Cannot overwrite without backup." && exit 3
             fi
+            echo "Only symlinks can be replaced without backup." >&2
             ;;
-        "Skip")
-            echo "Skipping $target"
-            return 1
-            ;;
-        "Abort")
-            echo "Aborting setup!"
-            exit 1
-            ;;
+        3) return 1 ;;
+        4) exit 1 ;;
         esac
     done
+    exit 1
 }
 
-check_already_symlinked_ok() {
-    local source="$1"
-    local target="$2"
-    local real_path
-
-    if [[ -L "$target" ]]; then
-        real_path=$(readlink "$target")
-
-        if [[ "$real_path" == "$source" ]]; then
-            echo "OK: Symlink already exists $target -> $source"
-            return 0
-        else
-            echo "Warning: $target is a symlink, but it points to $real_path instead of $source"
-            return 1
+link_file() {
+    local source=$1 target=$2
+    if [[ -L $target && $target -ef $source ]]; then
+        return 0
+    fi
+    if [[ -e $target || -L $target ]]; then
+        if [[ $target == "$dotfiles" ]]; then
+            echo "Refusing to replace $target" >&2
+            exit 1
         fi
-    else
-        return 1
+        resolve_conflict "$target" || return 0
+    elif [[ -n ${3:-} ]]; then
+        confirm "Link $target ($3)?" || return 0
     fi
-}
-
-create_symlink() {
-    local source="$1"
-    local target="$2"
-    local real_path
-
-    mkdir -p -- "$(dirname "$target")"
-
-    # remove broken symlinks
-    if [[ ! -e "$target" ]] && [[ -L "$target" ]]; then
-        echo "Warning: Unlinking broken symlink $target"
-        unlink "$target"
-    fi
-
-    if [[ -e "$target" ]]; then
-        if check_already_symlinked_ok "$source" "$target"; then
-            # nothing to do - symlink already OK
-            return
-        fi
-
-        prompt_for_existing_file "$target" || return
-    fi
-
+    mkdir -p "$(dirname "$target")"
     ln -s "$source" "$target"
-    echo "OK: Symlink created: $target -> $source"
+    echo "$target -> $source"
 }
 
-# Zsh setup (include oh-my-posh theme + zinit snippt, optionally navi zinit snippet)
-setup_zsh_symlinks() {
-    echo "Setting up Zsh configuration..."
-
-    declare -A ZSH_SYMLINKS=(
-        ["$COMMON_SYMLINK_DIR/zsh/zshrc"]="$HOME/.zshrc"
-        ["$COMMON_SYMLINK_DIR/ohmyposh/theme.toml"]="$HOME/.config/ohmyposh/theme.toml"
-        ["$COMMON_SYMLINK_DIR/ghostty/themes/habamax"]="$HOME/.config/ghostty/themes/habamax"
-        ["$COMMON_SYMLINK_DIR/zsh/ohmyposh.zsh"]="$HOME/.config/zsh/ohmyposh.zsh" # zinit snippet wrapper
-    )
-
-    for source in "${!ZSH_SYMLINKS[@]}"; do
-        target="${ZSH_SYMLINKS[$source]}"
-        create_symlink "$source" "$target"
-    done
-}
-
-setup_neovim_symlinks() {
-    echo "Setting up Neovim configuration..."
-
-    create_symlink "$COMMON_SYMLINK_DIR/nvim/init.lua" "$HOME/.config/nvim/init.lua"
-
-    create_symlink "$COMMON_SYMLINK_DIR/nvim/lua" "$HOME/.config/nvim/lua"
-}
-
-symlink_standalone_components() {
-    declare -A SYMLINKS=(
-        ["$COMMON_SYMLINK_DIR/alacritty/alacritty.toml"]="$HOME/.config/alacritty/alacritty.toml"
-        ["$COMMON_SYMLINK_DIR/ghostty/config"]="$HOME/.config/ghostty/config"
-        ["$COMMON_SYMLINK_DIR/pgcli/config"]="$HOME/.config/pgcli/config"
-        ["$COMMON_SYMLINK_DIR/tmux/tmux.config"]="$HOME/.tmux.conf"
-        ["$COMMON_SYMLINK_DIR/bat/config"]="$HOME/.config/bat/config"
-        ["$COMMON_SYMLINK_DIR/vim/vimrc"]="$HOME/.vimrc"
-        ["$COMMON_SYMLINK_DIR/ripgrep/.ripgreprc"]="$HOME/.ripgreprc"
-        ["$JETBRAINS_SYMLINK_DIR/ideavimrc"]="$HOME/.ideavimrc"
-    )
-
-    if [[ "$OS_TYPE" == "Darwin" ]]; then
-        SYMLINKS["$MACOS_SYMLINK_DIR/aerospace/aerospace.toml"]="$HOME/.config/aerospace/aerospace.toml"
+setup_zsh() {
+    link_file "$common/ohmyposh/theme.toml" "$HOME/.config/ohmyposh/theme.toml"
+    link_file "$common/zsh/ohmyposh.zsh" "$HOME/.config/zsh/ohmyposh.zsh"
+    if [[ $os == Darwin ]]; then
+        link_file "$common/ghostty/themes/habamax" "$HOME/.config/ghostty/themes/habamax"
     fi
-
-    for source in "${!SYMLINKS[@]}"; do
-        target="${SYMLINKS[$source]}"
-        if [[ ! -e "$target" ]]; then
-            read -p "Do you want to create the symlink for $target? (y/n) " choice
-            if [[ "$choice" == "y" ]]; then
-                target_dir=$(dirname "$target")
-
-                if [[ ! -d "$target_dir" ]]; then
-                    echo "Warning: Directory did not exist, creating: $target_dir"
-                    mkdir -p "$target_dir"
-                fi
-
-                create_symlink "$source" "$target"
-            else
-                echo "Skipping $target."
-            fi
-        fi
-        create_symlink "$source" "$target"
-    done
+    link_file "$common/zsh/zshrc" "$HOME/.zshrc"
 }
 
-symlink_bin_scripts() {
-    declare -A BIN_SCRIPTS=(
-        ["$COMMON_SYMLINK_DIR/bin/uptime_human_readable"]="Displays system uptime in a human-readable format|Integrated in tmux configuration"
-        ["$COMMON_SYMLINK_DIR/bin/aerospace_get_focused_window_label"]="Fetches the focused window label title|Integrated in tmux configuration"
-        ["$COMMON_SYMLINK_DIR/bin/aerospace_force_kill_focused"]="Force kills the focused window using SIGKILL|Integrated in aerospace configuration"
-        ["$COMMON_SYMLINK_DIR/bin/tmux_edit"]="Edits text in neovim and pastes into tmux|Integrated in tmux configuration"
-        ["$COMMON_SYMLINK_DIR/bin/rfv"]="Rg/fzf (toggle CTRL-T) and open in VIM|https://github.com/junegunn/fzf/blob/master/ADVANCED.md#switching-between-ripgrep-mode-and-fzf-mode-using-a-single-key-binding"
-    )
-
-    echo "Setting up symlinks for bin scripts..."
-    mkdir -p "$HOME/bin" # Ensure directory exists
-
-    for source in "${!BIN_SCRIPTS[@]}"; do
-        target="$HOME/bin/$(basename "$source")"
-
-        echo ""
-        IFS='|' read -r description additional_info <<<"${BIN_SCRIPTS[$source]}"
-        description=$(echo "$description" | xargs)
-
-        if check_already_symlinked_ok "$source" "$target"; then
-            # nothing to do - symlink already OK
-            continue
-        fi
-
-        echo "Script: $(basename "$source")"
-        echo "Description: $description"
-        echo "Additional Info: $additional_info"
-
-        read -p "Would you like to symlink this script? (y/n): " choice
-
-        if [[ "$choice" == "y" ]]; then
-            create_symlink "$source" "$target"
-        else
-            echo "Skipping $source"
-        fi
-    done
+setup_bin() {
+    link_file "$common/bin/uptime_human_readable" "$HOME/bin/uptime_human_readable" "tmux status"
+    link_file "$common/bin/tmux_edit" "$HOME/bin/tmux_edit" "edit and paste in tmux"
+    link_file "$common/bin/rfv" "$HOME/bin/rfv" "search with ripgrep and fzf, open in Vim"
+    if [[ $os == Darwin ]]; then
+        link_file "$common/bin/aerospace_get_focused_window_label" "$HOME/bin/aerospace_get_focused_window_label" "tmux status"
+        link_file "$common/bin/aerospace_force_kill_focused" "$HOME/bin/aerospace_force_kill_focused" "force quit focused app"
+    fi
 }
 
-echo "Starting dotfiles symlink setup..."
+link_file "$repo" "$dotfiles"
+link_file "$common/bat/config" "$HOME/.config/bat/config" "bat"
+link_file "$common/ripgrep/.ripgreprc" "$HOME/.ripgreprc" "ripgrep"
+if confirm "Set up Zsh including Oh My Posh?"; then
+    setup_zsh
+fi
 
-symlink_repository_to_dotfiles
-echo ""
+link_file "$common/tmux/tmux.config" "$HOME/.tmux.conf" "tmux"
+link_file "$common/vim/vimrc" "$HOME/.vimrc" "Vim"
+if confirm "Set up bin scripts?"; then
+    setup_bin
+fi
 
-read -p "Do you want to set up Zsh (including Oh My Posh)? (y/n): " symlink_zsh
-[[ "$symlink_zsh" == "y" ]] && setup_zsh_symlinks || echo "Skipping Zsh setup..."
-echo ""
-
-read -p "Do you want to set up Neovim configuration? (y/n): " symlink_nvim
-[[ "$symlink_nvim" == "y" ]] && setup_neovim_symlinks || echo "Skipping Neovim setup..."
-echo ""
-
-symlink_standalone_components
-
-read -p "Do you want to set up symlinks for bin scripts (some of these might be utilized in configuration files)? (y/n): " symlink_bin
-[[ "$symlink_bin" == "y" ]] && symlink_bin_scripts || echo "Skipping bin scripts symlink setup..."
-echo ""
-
-echo "OK: Dotfiles setup complete"
-
-exit 0
+if confirm "Set up Neovim?"; then
+    link_file "$common/nvim/init.lua" "$HOME/.config/nvim/init.lua"
+    link_file "$common/nvim/lua" "$HOME/.config/nvim/lua"
+fi
+link_file "$common/pgcli/config" "$HOME/.config/pgcli/config" "pgcli"
+if [[ $os == Darwin ]]; then
+    link_file "$common/alacritty/alacritty.toml" "$HOME/.config/alacritty/alacritty.toml" "Alacritty"
+    link_file "$common/ghostty/config" "$HOME/.config/ghostty/config" "Ghostty"
+    link_file "$dotfiles/jetbrains/ideavimrc" "$HOME/.ideavimrc" "IdeaVim"
+    link_file "$dotfiles/macos/aerospace/aerospace.toml" "$HOME/.config/aerospace/aerospace.toml" "AeroSpace"
+fi

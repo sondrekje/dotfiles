@@ -4,18 +4,15 @@
 os=$(uname -s)
 echo "Detected OS: $os"
 
-# Ensure either mac with homebrew pre-installed or 'apt' available
 check_os_supported_and_ready() {
     if [[ "$os" == "Darwin" ]]; then
         if ! command -v brew &>/dev/null; then
             >&2 echo "Could not locate 'brew' in path - please refer to https://brew.sh for installation"
             return 1
         fi
-    else
-        if ! command -v apt-get &>/dev/null; then
-            >&2 echo "Only Debian (and Debian based distributions using 'apt') are supported"
-            return 1
-        fi
+    elif [[ $os != Linux || ! -f /etc/os-release ]]; then
+        >&2 echo "Supported platforms: macOS and Debian 13"
+        return 1
     fi
 }
 
@@ -77,7 +74,5 @@ if [[ "$os" == "Darwin" ]]; then
     echo "Essential tools are installed. Proceeding with MacOS specifics..."
     ./macos/initial_install.sh
 else
-    echo "Proceeding via 'apt'..."
-    echo >&2 "Not yet supported"
-    exit 2
+    exec bash "$(dirname "$0")/debian/initial_install.sh"
 fi
