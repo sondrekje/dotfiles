@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+file=$(mktemp) || exit 1
+trap 'rm -f "$file"' EXIT
+
+editor=nvim
+command -v nvim >/dev/null || editor=vim
+if [[ $1 == --selection ]]; then
+    "$editor" -c '0read !tmux show-buffer' -c '$delete _' "$file" || exit 1
+else
+    "$editor" "$file" || exit 1
+fi
+
+if [[ -s $file ]]; then
+    printf '%s' "$(<"$file")" | tmux load-buffer -b edit -
+    tmux paste-buffer -p -b edit -d
+fi

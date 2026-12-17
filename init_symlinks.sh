@@ -197,6 +197,7 @@ symlink_bin_scripts() {
         ["$COMMON_SYMLINK_DIR/bin/uptime_human_readable"]="Displays system uptime in a human-readable format|Integrated in tmux configuration"
         ["$COMMON_SYMLINK_DIR/bin/aerospace_get_focused_window_label"]="Fetches the focused window label title|Integrated in tmux configuration"
         ["$COMMON_SYMLINK_DIR/bin/aerospace_force_kill_focused"]="Force kills the focused window using SIGKILL|Integrated in aerospace configuration"
+        ["$COMMON_SYMLINK_DIR/bin/tmux_edit"]="Edits text in neovim and pastes into tmux|Integrated in tmux configuration"
         ["$COMMON_SYMLINK_DIR/bin/rfv"]="Rg/fzf (toggle CTRL-T) and open in VIM|https://github.com/junegunn/fzf/blob/master/ADVANCED.md#switching-between-ripgrep-mode-and-fzf-mode-using-a-single-key-binding"
     )
 
