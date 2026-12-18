@@ -6,7 +6,11 @@ if [ "$#" -eq 1 ]; then
 fi
 
 url="$(git remote get-url origin)"
+
 url="${url%.git}"
+url="${url#https://}"
+url="${url#git@}"
+url="https://${url/://}"
 
 echo "Åpner ${url}/commits"
 open "${url}/commits"
