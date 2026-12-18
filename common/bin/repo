@@ -1,0 +1,19 @@
+#!/usr/bin/env zsh
+
+remote="$(git remote get-url origin 2>/dev/null)" || {
+    echo "No git remote" >&2
+    exit 1
+}
+
+case "$remote" in
+    *github.com*)
+        gho "$@"
+        ;;
+    *:7999/*)
+        bb "$@"
+        ;;
+    *)
+        echo "Unknown git remote: $remote" >&2
+        exit 1
+        ;;
+esac

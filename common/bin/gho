@@ -1,0 +1,12 @@
+#!/usr/bin/env zsh
+
+if [ "$#" -eq 1 ]; then
+    eval "$(zoxide init --cmd z zsh)"
+    z "$1" || return
+fi
+
+url="$(git remote get-url origin)"
+url="${url%.git}"
+
+echo "Åpner ${url}/commits"
+open "${url}/commits"

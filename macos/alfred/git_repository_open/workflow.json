@@ -1,0 +1,60 @@
+{
+  "description": "",
+  "version": "1.1",
+  "connections": {
+    "7C7F0602-B9F2-4FFA-870C-CEA945590CF4": [
+      {
+        "destinationuid": "7B8B61A9-BDE0-4189-8D7A-D857B6D4182C",
+        "modifiers": 0,
+        "modifiersubtext": "",
+        "vitoclose": false
+      }
+    ]
+  },
+  "userconfigurationconfig": [],
+  "disabled": false,
+  "readme": "Opens repository in default browser",
+  "variablesdontexport": [],
+  "bundleid": "",
+  "objects": [
+    {
+      "config": {
+        "acceptsurls": true,
+        "acceptsfiles": true,
+        "acceptsmulti": 0,
+        "acceptstext": true,
+        "name": "repo - Repo Bitbucket/GitHub open"
+      },
+      "uid": "7C7F0602-B9F2-4FFA-870C-CEA945590CF4",
+      "type": "alfred.workflow.trigger.universalaction",
+      "version": 1
+    },
+    {
+      "config": {
+        "script": "query=$1\n\nzsh -ic 'cd \"$1\" && ~/bin/repo' _ \"$1\"",
+        "escaping": 102,
+        "scriptfile": "",
+        "scriptargtype": 1,
+        "type": 11,
+        "concurrently": false
+      },
+      "uid": "7B8B61A9-BDE0-4189-8D7A-D857B6D4182C",
+      "type": "alfred.workflow.action.script",
+      "version": 2
+    }
+  ],
+  "createdby": "Andrew Pepperrell",
+  "uidata": {
+    "7C7F0602-B9F2-4FFA-870C-CEA945590CF4": {
+      "ypos": 240,
+      "xpos": 140,
+      "note": "Don't forget to hint to Alfred not to close in the connection config"
+    },
+    "7B8B61A9-BDE0-4189-8D7A-D857B6D4182C": {
+      "xpos": 655,
+      "ypos": 255
+    }
+  },
+  "name": "Git repository open",
+  "webaddress": "https://www.alfredapp.com"
+}

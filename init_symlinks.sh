@@ -76,6 +76,8 @@ setup_zsh() {
 setup_bin() {
     link_file "$common/bin/uptime_human_readable" "$HOME/bin/uptime_human_readable" "tmux status"
     link_file "$common/bin/tmux_edit" "$HOME/bin/tmux_edit" "edit and paste in tmux"
+    link_file "$common/bin/gho" "$HOME/bin/gho" "opens github repo in default browser"
+    link_file "$common/bin/repo" "$HOME/bin/repo" "opens repo in default browser"
     link_file "$common/bin/rfv" "$HOME/bin/rfv" "search with ripgrep and fzf, open in Vim"
     if [[ $os == Darwin ]]; then
         link_file "$common/bin/aerospace_get_focused_window_label" "$HOME/bin/aerospace_get_focused_window_label" "tmux status"
